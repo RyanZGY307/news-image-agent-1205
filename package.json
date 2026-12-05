@@ -1,0 +1,14 @@
+{
+  "name": "news-image-agent-1205",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One Node program that draws 5 December 2026 world news into a 1024x1024 PNG poster (make.fun news-image-20261205).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node main.ts",
+    "shot": "mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts"
+  }
+}
