@@ -154,6 +154,7 @@ function keep(ch: string): boolean {
 }
 
 const OVERFLOWS: string[] = [];
+const trimNotes: string[] = [];
 
 function line(str: string, x: number, y: number, size: number, color: string, align: 'left' | 'right' | 'center' = 'left', tracking = 1): void {
   drawText(SURF, str, x, y, size, color, align, tracking);
@@ -190,6 +191,22 @@ function wrap(str: string, size: number, maxWidth: number, tracking = 1): string
   }
   if (cur !== '') lines.push(cur);
   return lines;
+}
+
+// clip a label down to a pixel budget by dropping whole trailing words, so a long
+// region string can never ride over the category chip beside it.
+function clipToWidth(str: string, size: number, tracking: number, maxWidth: number): string {
+  if (textWidth(str, size, tracking) <= maxWidth) return str;
+  const words = str.split(' ').filter((w) => w.length > 0);
+  let best = '';
+  for (let n = words.length - 1; n >= 1; n -= 1) {
+    const cand = words.slice(0, n).join(' ');
+    if (textWidth(cand, size, tracking) <= maxWidth) {
+      best = cand;
+      break;
+    }
+  }
+  return best === '' ? words.slice(0, 1).join(' ') : best;
 }
 
 // ---------------------------------------------------------------- palette
@@ -236,11 +253,13 @@ function icon(kind: Story['icon'], x: number, y: number, color: string): void {
   const s = 4; // pixel unit of the pictogram
   const px = (cx: number, cy: number, cw: number, ch: number) => SURF.rect(x + cx * s, y + cy * s, cw * s, ch * s, color);
   if (kind === 'politics') {
+    // capitol: pediment, architrave, three columns, steps
+    px(0, 3, 11, 1);
     px(1, 4, 9, 1);
-    px(1, 6, 1, 6);
-    px(4, 6, 1, 6);
-    px(7, 6, 1, 6);
-    px(0, 12, 9, 1);
+    px(1, 6, 1, 7);
+    px(4, 6, 1, 7);
+    px(7, 6, 1, 7);
+    px(0, 13, 11, 1);
   } else if (kind === 'conflict') {
     for (let i = 0; i < 7; i += 1) {
       px(i, i, 2, 2);
@@ -259,11 +278,11 @@ function icon(kind: Story['icon'], x: number, y: number, color: string): void {
     px(9, 2, 1, 8);
     px(5, 4, 2, 4);
   } else if (kind === 'society') {
-    SURF.circle(x + 4 * s, y + 4 * s, 2 * s, color);
-    SURF.circle(x + 10 * s, y + 4 * s, 2 * s, color);
-    SURF.circle(x + 7 * s, y + 6 * s, 2 * s, color);
-    px(1, 10, 6, 2);
-    px(7, 10, 6, 2);
+    // one figure: head, shoulders, body
+    SURF.circle(x + 5 * s, y + 3 * s, 2 * s, color);
+    px(3, 6, 5, 1);
+    px(2, 7, 7, 4);
+    px(3, 11, 5, 2);
   } else {
     SURF.arc(x + 5 * s, y + 9 * s, 4 * s, Math.PI, 0, 2 * s, color);
     SURF.arc(x + 9 * s, y + 9 * s, 4 * s, 0, Math.PI, 2 * s, color);
@@ -338,16 +357,27 @@ function story(x: number, y: number, w: number, h: number, s: Story): void {
   panel(x, y, w, h, accent);
 
   const tag = safeText(s.tag).text;
-  const tagW = textWidth(tag, 3, 2) + 74;
+  const tagW = textWidth(tag, 3, 2) + 80; // 10 pad + 14 gap + 44 icon + 12 pad
   SURF.rect(x + 22, y + 16, tagW, 40, accent);
-  line(tag, x + 34, y + 27, 3, '#0b1120', 'left', 2);
-  icon(s.icon, x + tagW - 74, y + 20, '#0b1120');
+  line(tag, x + 32, y + 27, 3, '#0b1120', 'left', 2);
+  icon(s.icon, x + 32 + textWidth(tag, 3, 2) + 14, y + 20, '#0b1120');
 
-  line(safeText(s.where).text, x + w - 16, y + 26, 2, DIM, 'right', 2);
+  // region label keeps the tag row when it fits whole; otherwise it folds into the
+  // outlet line at the panel foot, so no label is ever cut mid-word.
+  const whereFull = safeText(s.where).text;
+  const whereRow = textWidth(whereFull, 2, 2) <= w - 16 - 22 - tagW - 8;
+  if (whereRow) {
+    line(whereFull, x + w - 16, y + 26, 2, DIM, 'right', 2);
+  } else {
+    trimNotes.push('region folded into the outlet line: ' + s.where);
+  }
 
   const headLines = wrap(safeText(s.head).text, 4, w - 24 - 16, 1);
-  const shown = headLines.slice(0, 4);
-  shown.forEach((hl, i) => line(hl, x + 22, y + 62 + i * 30, 4, INK, 'left', 1));
+  const shown = headLines.slice(0, 3);
+  if (headLines.length > shown.length) {
+    trimNotes.push('headline too long, dropped ' + (headLines.length - shown.length) + ' line(s): ' + s.head);
+  }
+  shown.forEach((hl, i) => line(hl, x + 22, y + 58 + i * 29, 4, INK, 'left', 1));
 
   // impact meter: ten squares, filled by the story's impact score
   line('IMPACT', x + 22, y + h - 34, 2, DIM, 'left', 2);
@@ -355,7 +385,25 @@ function story(x: number, y: number, w: number, h: number, s: Story): void {
     const mx = x + 22 + 92 + i * 15;
     SURF.rect(mx, y + h - 33, 10, 10, i < s.impact ? accent : 'rgba(154,166,191,0.18)');
   }
-  line(safeText(s.from).text, x + w - 16, y + h - 34, 2, DIM, 'right', 2);
+  const fromFull = safeText(s.from).text;
+  if (whereRow) {
+    line(fromFull, x + w - 16, y + h - 34, 2, DIM, 'right', 2);
+  } else {
+    // fold the region in front of the outlet, dropping trailing region words first so
+    // the outlet itself always survives.
+    const wWords = whereFull.split(' ').filter((v) => v.length > 0);
+    let label = '';
+    for (let n = wWords.length; n >= 0; n -= 1) {
+      const cand = n === 0 ? fromFull : wWords.slice(0, n).join(' ') + ' - ' + fromFull;
+      if (textWidth(cand, 2, 2) <= w - 16 - 22) {
+        label = cand;
+        break;
+      }
+    }
+    if (label === '') label = clipToWidth(fromFull, 2, 2, w - 16 - 22);
+    if (label !== fromFull) trimNotes.push('outlet line clipped: ' + (whereFull + ' - ' + fromFull) + ' -> ' + label);
+    line(label, x + w - 16, y + h - 34, 2, DIM, 'right', 2);
+  }
 }
 
 function grid(): void {
@@ -427,7 +475,7 @@ function main(): void {
   const out = join(dir, 'entry.png');
   writeFileSync(out, png);
 
-  const problems = limits(png.length, W, H).concat(OVERFLOWS.map((o) => `text outside the safe area: ${o}`));
+  const problems = limits(png.length, W, H).concat(OVERFLOWS.map((o) => `text outside the safe area: ${o}`)).concat(trimNotes.map((t) => `layout trim: ${t}`));
   for (const p of problems) console.error(`main.ts: ${p}`);
   console.log(`entry.png written: ${out} (${png.length.toLocaleString('en-US')} bytes, ${W}x${H})`);
   console.log(`stories: ${NEWS.stories.length}, ticker lines: ${NEWS.ticker.length}, dropped glyph slots: ${droppedChars}, overflow warnings: ${OVERFLOWS.length}`);
