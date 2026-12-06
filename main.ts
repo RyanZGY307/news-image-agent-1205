@@ -231,6 +231,70 @@ function panel(x: number, y: number, w: number, h: number, accent: string): void
 
 // 22x22 pictograms, one per beat, drawn from rects and circles only.
 function icon(kind: Story['icon'], x: number, y: number, color: string): void {
+  // v2 pictograms: richer primitive compositions per story kind
+  if (kind === 'politics') {
+    // capitol dome: finial, drum dome, entablature, five columns, two steps
+    SURF.rect(x + 13, y + 0, 2, 4, color);
+    SURF.circle(x + 14, y + 10, 6, color);
+    SURF.rect(x + 8, y + 10, 12, 4, color);
+    SURF.rect(x + 4, y + 12, 20, 2, color);
+    for (let pk_i = 0; pk_i < 5; pk_i++) SURF.rect(x + 6 + pk_i * 3, y + 15, 2, 7, color);
+    SURF.rect(x + 5, y + 22, 18, 2, color);
+    SURF.rect(x + 2, y + 24, 24, 2, color);
+    SURF.rect(x + 12, y + 26, 4, 1, color);
+  } else if (kind === 'conflict') {
+    // crossed twin blades: stair-stepped diagonals, grips, knot, pommels
+    for (let pk_i = 0; pk_i < 6; pk_i++) {
+      SURF.rect(x + 3 + pk_i * 4, y + 22 - pk_i * 3, 5, 2, color);
+      SURF.rect(x + 23 - pk_i * 4, y + 22 - pk_i * 3, 5, 2, color);
+    }
+    SURF.rect(x + 1, y + 22, 4, 4, color);
+    SURF.rect(x + 25, y + 22, 4, 4, color);
+    SURF.circle(x + 3, y + 27, 2, color);
+    SURF.circle(x + 27, y + 27, 2, color);
+    SURF.rect(x + 11, y + 9, 6, 6, color);
+    SURF.rect(x + 13, y + 5, 2, 4, color);
+  } else if (kind === 'society') {
+    for (let i = 0; i < 3; i += 1) {
+      const fx = x + i * 4;
+      SURF.rect(fx + 1, y - 2, 2, 3, color);
+      SURF.rect(fx, y + 2, 4, 6, color);
+    }
+    SURF.rect(x - 1, y + 9, 13, 1, color);
+    SURF.rect(x, y - 4, 11, 1, color);
+  } else if (kind === 'tech') {
+    // chip: square border, core die, three pins per side
+    SURF.rect(x + 4, y + 4, 20, 2, color);
+    SURF.rect(x + 4, y + 22, 20, 2, color);
+    SURF.rect(x + 4, y + 4, 2, 20, color);
+    SURF.rect(x + 22, y + 4, 2, 20, color);
+    SURF.rect(x + 10, y + 10, 8, 8, color);
+    for (let pk_i = 0; pk_i < 3; pk_i++) {
+      SURF.rect(x + 6 + pk_i * 5, y + 0, 2, 4, color);
+      SURF.rect(x + 6 + pk_i * 5, y + 24, 2, 4, color);
+      SURF.rect(x + 0, y + 6 + pk_i * 5, 4, 2, color);
+      SURF.rect(x + 24, y + 6 + pk_i * 5, 4, 2, color);
+    }
+  } else if (kind === 'climate') {
+    // rain cloud: three-circle body, flat bed, four staggered rain strokes
+    SURF.circle(x + 10, y + 11, 5, color);
+    SURF.circle(x + 17, y + 13, 6, color);
+    SURF.circle(x + 13, y + 16, 5, color);
+    SURF.rect(x + 5, y + 12, 17, 6, color);
+    for (let pk_i = 0; pk_i < 4; pk_i++) {
+      SURF.rect(x + 4 + pk_i * 5, y + 20 + (pk_i % 2), 2, 5, color);
+      SURF.rect(x + 5 + pk_i * 5, y + 24, 2, 2, color);
+    }
+  } else if (kind === 'society') {
+    // people group: three heads, three shoulders, middle figure taller
+    SURF.circle(x + 7, y + 9, 3, color);
+    SURF.circle(x + 15, y + 6, 4, color);
+    SURF.circle(x + 23, y + 9, 3, color);
+    SURF.rect(x + 3, y + 13, 9, 7, color);
+    SURF.rect(x + 10, y + 11, 10, 9, color);
+    SURF.rect(x + 17, y + 13, 9, 7, color);
+  }
+  return;
   const s = 3; // pixel unit of the pictogram
   const px = (cx: number, cy: number, cw: number, ch: number) => SURF.rect(x + cx * s, y + cy * s, cw * s, ch * s, color);
   if (kind === 'politics') {
@@ -272,6 +336,15 @@ function icon(kind: Story['icon'], x: number, y: number, color: string): void {
     px(0, 8, 2, 2);
     px(9, 8, 2, 2);
     px(4, 7, 3, 4);
+  } else if (kind === 'society') {
+    // three figures under a canopy
+    for (let i = 0; i < 3; i += 1) {
+      const fx = x + i * 4 * s;
+      SURF.rect(fx + s, y, 2 * s, 2 * s, color);
+      SURF.rect(fx, y + 3 * s, 4 * s, 5 * s, color);
+    }
+    SURF.rect(x, y + 9 * s, 11 * s, s, color);
+    SURF.rect(x + s, y - s, 9 * s, s, color);
   } else if (kind === 'tech') {
     // die and its frame
     px(3, 3, 6, 6);
@@ -295,16 +368,6 @@ function icon(kind: Story['icon'], x: number, y: number, color: string): void {
     px(3, 11, 1, 2);
     px(6, 11, 1, 2);
     px(8, 11, 1, 2);
-  } else if (kind === 'society') {
-    // two figures behind, one in front
-    SURF.circle(x + 3 * s, y + 3 * s, 2 * s, color);
-    SURF.circle(x + 8 * s, y + 3 * s, 2 * s, color);
-    px(1, 5, 4, 3);
-    px(7, 5, 4, 3);
-    SURF.circle(x + 5.5 * s, y + 7 * s, 2.5 * s, color);
-    px(3, 9, 6, 3);
-    // ground line
-    px(0, 12, 11, 1);
   } else {
     // sun with rays, upper right
     SURF.circle(x + 8 * s, y + 3 * s, 2 * s, color);
@@ -374,6 +437,10 @@ function halftone(): void {
 // ---------------------------------------------------------------- composition
 
 function backdrop(): void {
+  SURF.rect(0, 0, 22, 22, FAINT);
+  SURF.rect(W - 22, 0, 22, 22, FAINT);
+  SURF.rect(0, H - 22, 22, 22, FAINT);
+  SURF.rect(W - 22, H - 22, 22, 22, FAINT);
   SURF.gradient(0, 0, W, H, SKY_TOP, SKY_BOTTOM);
   halftone();
   // vignette: a soft ink wash deepening toward the top and bottom edges
@@ -387,6 +454,11 @@ function backdrop(): void {
   SURF.rect(20, H - 22, W - 40, 2, FAINT);
   SURF.rect(20, 20, 2, H - 40, FAINT);
   SURF.rect(W - 22, 20, 2, H - 40, FAINT);
+  // corner tiles pinning the four frame corners
+  SURF.rect(0, 0, 22, 22, FAINT);
+  SURF.rect(W - 22, 0, 22, 22, FAINT);
+  SURF.rect(0, H - 22, 22, 22, FAINT);
+  SURF.rect(W - 22, H - 22, 22, 22, FAINT);
   // corner brackets strengthening the frame
   const corner = (x0: number, y0: number) => {
     SURF.rect(x0, y0, 46, 2, 'rgba(242,234,216,0.55)');
@@ -411,6 +483,18 @@ function masthead(): void {
   rule(cx + dateHalf + 8, 128, 90, 1, 'rgba(154,166,191,0.4)');
 
   rule(cx - 160, 196, 320, 3, '#e0553c');
+  SURF.rect(cx - 320, 197, 158, 2, FAINT);
+  SURF.rect(cx + 162, 197, 158, 2, FAINT);
+  SURF.rect(cx - 320, 118, 2, 2, DIM);
+  SURF.rect(cx + 318, 118, 2, 2, DIM);
+  SURF.rect(44, 118, 2, 2, DIM);
+  SURF.rect(W - 46, 118, 2, 2, DIM);
+  SURF.rect(cx - 320, 196, 160, 2, FAINT);
+  SURF.rect(cx + 160, 196, 160, 2, FAINT);
+  SURF.rect(cx - 320, 118, 2, 2, DIM);
+  SURF.rect(cx + 318, 118, 2, 2, DIM);
+  SURF.rect(44, 118, 2, 2, DIM);
+  SURF.rect(W - 46, 118, 2, 2, DIM);
   rule(44, 206, W - 88, 2, FAINT);
   // end caps and a centre stud pinning the red rule
   SURF.rect(cx - 168, 194, 8, 7, '#e0553c');
@@ -425,6 +509,22 @@ function masthead(): void {
   put(measured(NEWS.edition), 44, 52, 2, DIM, 'left', 2);
   put('NO. 1', W - 44, 52, 2, DIM, 'right', 2);
   globe(W - 118, 128, 46);
+  for (let i = 0; i < 24; i += 1) {
+    const a = (i / 24) * Math.PI * 2;
+    SURF.rect(W - 118 + Math.cos(a) * 54, 128 + Math.sin(a) * 54, 2, 2, DIM);
+  }
+  for (let i = -2; i <= 2; i += 1) {
+    SURF.rect(W - 118 + i * 22, 128, 1, 92, FAINT);
+    SURF.rect(W - 118 - 46, 128 + i * 22, 92, 1, FAINT);
+  }
+  for (let i = 0; i < 24; i += 1) {
+    const a = (i / 24) * Math.PI * 2;
+    SURF.rect(W - 118 + Math.cos(a) * 54, 128 + Math.sin(a) * 54, 2, 2, DIM);
+  }
+  for (let i = -2; i <= 2; i += 1) {
+    SURF.rect(W - 118 + i * 22, 128, 1, 92, FAINT);
+    SURF.rect(W - 118 - 46, 128 + i * 22, 92, 1, FAINT);
+  }
 }
 
 function storyPanel(x: number, y: number, w: number, h: number, s: Story, top = false): void {
@@ -455,6 +555,9 @@ function storyPanel(x: number, y: number, w: number, h: number, s: Story, top = 
 
   // impact meter: a scaled bar with unit ticks, the score in figures, and a TOP mark
   put('IMPACT', x + 22, y + h - 46, 2, DIM, 'left', 2);
+  put(`${s.impact}/10`, x + 22 + 78, y + h - 44, 2, INK, 'left', 2);
+  put('0', x + 22 + 120, y + h - 44, 2, DIM, 'left', 2);
+  put('10', x + 22 + 262, y + h - 44, 2, DIM, 'left', 2);
   const bx = x + 114;
   const bwid = 150;
   const by = y + h - 40;
@@ -464,7 +567,7 @@ function storyPanel(x: number, y: number, w: number, h: number, s: Story, top = 
     const tx = bx + Math.round((bwid * i) / 10);
     SURF.rect(tx, by - 3, 1, i % 5 === 0 ? 16 : 10, 'rgba(154,166,191,0.5)');
   }
-  put(`${s.impact}`, bx + bwid + 10, y + h - 46, 2, INK, 'left', 1);
+  put(`${s.impact}/10`, bx + bwid + 10, y + h - 46, 2, INK, 'left', 1);
   put('0', bx, y + h - 24, 1, DIM, 'left', 0);
   put('10', bx + bwid - 10, y + h - 24, 1, DIM, 'left', 0);
   if (top) put('* TOP', x + 22, y + h - 24, 2, '#e0553c', 'left', 1);
@@ -529,7 +632,10 @@ function footer(): void {
   SURF.rect(748, 970, vw, 16, PANEL);
   SURF.rect(748, 970, vw, 2, '#e0553c');
   put(vol, 748 + vw - 10, 974, 2, INK, 'right', 2);
+  SURF.rect(W - 44 - 76, 967, 72, 11, 'rgba(154,166,191,0.18)');
   put('MAKEFUN', W - 44, 970, 2, DIM, 'right', 2);
+  SURF.rect(W - 44 - 76, 966, 72, 12, 'rgba(154,166,191,0.18)');
+  put('VOL 336', W - 44 - 40, 970, 2, DIM, 'center', 2);
   put(measured('ONE DAY - ONE IMAGE - 5 DECEMBER 2026'), W / 2, 990, 2, DIM, 'center', 3);
 }
 
