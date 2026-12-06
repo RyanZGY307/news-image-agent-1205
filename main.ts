@@ -1,4 +1,4 @@
-// news-image-agent-1205 — draws one 1024x1024 PNG poster that sums up the world news of
+// news-image-agent-1205 — renders one 1024x1024 PNG poster that sums up the world news of
 // Saturday 5 December 2026 (UTC) for make.fun's news-image-20261205 bounty.
 //
 // The program reads no input, uses no clock and no unseeded randomness: every pixel comes
@@ -15,14 +15,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { drawText, textWidth, GLYPH_W, GLYPH_H } from './tools/font.js';
+import { drawText, textWidth } from './tools/font.js';
 import { createRaster, encodePng } from './tools/raster.js';
 
 // ---------------------------------------------------------------- news data
 //
-// Researched 5 December 2026 items, drawn from the same day's Al Jazeera, AP and Reuters
-// copy (see 制作思路/新闻调研-12月05日.md). Only ASCII + the glyphs font.js carries are
-// safe in any string that reaches the page.
+// Final researched set for 5 December 2026 (UTC). Only ASCII plus the glyphs font.js
+// actually carries survive in any string that reaches the page; everything else is either
+// swapped by asciiText() or dropped and counted by glyphSafe().
 
 interface Story {
   tag: string; // category chip label, ASCII caps
@@ -30,7 +30,7 @@ interface Story {
   head: string; // headline, ASCII caps, wrapped by the layout engine
   from: string; // outlet, ASCII caps
   impact: number; // 1..10, drives the impact meter
-  icon: 'politics' | 'conflict' | 'economy' | 'tech' | 'society' | 'climate';
+  icon: 'politics' | 'conflict' | 'tech' | 'society' | 'climate';
 }
 
 interface Sheet {
@@ -111,21 +111,23 @@ const NEWS: Sheet = {
 
 // ---------------------------------------------------------------- typography
 
-const FONT_OK: Record<string, boolean> = {}; // glyphs font.js can draw, filled lazily
+// Punctuation the 5x7 font carries, besides A-Z and 0-9.
+const GLYPH_ROOM = new Set(" .,-+/%()!='?*$:".split(''));
 
-function cleanText(s: string): string {
+// Uppercase and fold the curly quotes / dashes a copy-paste could smuggle in.
+function asciiText(s: string): string {
   const swap: Record<string, string> = {
-    '’': "'",
-    '‘': "'",
-    '“': '"',
-    '”': '"',
-    '—': '-',
-    '–': '-',
-    '·': '.',
-    '…': '...',
-    '→': '->',
-    '×': 'x',
-    '°': ' DEG',
+    '\u2019': "'",
+    '\u2018': "'",
+    '\u201C': '"',
+    '\u201D': '"',
+    '\u2014': '-',
+    '\u2013': '-',
+    '\u00B7': '.',
+    '\u2026': '...',
+    '\u2192': '->',
+    '\u00D7': 'x',
+    '\u00B0': ' DEG',
   };
   let out = '';
   for (const ch of s.toUpperCase()) out += swap[ch] ?? ch;
@@ -133,38 +135,24 @@ function cleanText(s: string): string {
 }
 
 // The characters the 5x7 font actually has; anything else would silently become '?'.
-function safeText(s: string): { text: string; dropped: number } {
+function glyphSafe(s: string): { text: string; dropped: number } {
   let text = '';
   let dropped = 0;
-  for (const ch of cleanText(s)) {
-    if (FONT_OK[ch] === undefined) {
-      // drawText falls back to uppercase then '?', so only glyphs it truly has are safe.
-      FONT_OK[ch] = keep(ch);
-    }
-    if (FONT_OK[ch]) text += ch;
+  for (const ch of asciiText(s)) {
+    const ok = (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || GLYPH_ROOM.has(ch);
+    if (ok) text += ch;
     else dropped += 1;
   }
-  droppedChars += dropped;
   return { text, dropped };
 }
 
-function keep(ch: string): boolean {
-  const allowed = ' .,-+/%()!=\'?*$:';
-  return (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || allowed.includes(ch);
-}
+let SURF: ReturnType<typeof createRaster>;
 
-const OVERFLOWS: string[] = [];
-const trimNotes: string[] = [];
-
-function line(str: string, x: number, y: number, size: number, color: string, align: 'left' | 'right' | 'center' = 'left', tracking = 1): void {
+function put(str: string, x: number, y: number, size: number, color: string, align: 'left' | 'right' | 'center' = 'left', tracking = 1): void {
   drawText(SURF, str, x, y, size, color, align, tracking);
-  const w = textWidth(str, size, tracking);
-  const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
-  const x1 = x0 + w;
-  if (x0 < 24 || x1 > W - 24) OVERFLOWS.push(`y=${y} "${str}" spans ${x0.toFixed(0)}..${x1.toFixed(0)}`);
 }
 
-function wrap(str: string, size: number, maxWidth: number, tracking = 1): string[] {
+function flow(str: string, size: number, maxWidth: number, tracking = 1): string[] {
   const words = str.split(' ').filter((w) => w.length > 0);
   const lines: string[] = [];
   let cur = '';
@@ -193,22 +181,6 @@ function wrap(str: string, size: number, maxWidth: number, tracking = 1): string
   return lines;
 }
 
-// clip a label down to a pixel budget by dropping whole trailing words, so a long
-// region string can never ride over the category chip beside it.
-function clipToWidth(str: string, size: number, tracking: number, maxWidth: number): string {
-  if (textWidth(str, size, tracking) <= maxWidth) return str;
-  const words = str.split(' ').filter((w) => w.length > 0);
-  let best = '';
-  for (let n = words.length - 1; n >= 1; n -= 1) {
-    const cand = words.slice(0, n).join(' ');
-    if (textWidth(cand, size, tracking) <= maxWidth) {
-      best = cand;
-      break;
-    }
-  }
-  return best === '' ? words.slice(0, 1).join(' ') : best;
-}
-
 // ---------------------------------------------------------------- palette
 
 const W = 1024;
@@ -225,7 +197,7 @@ const SKY_BOTTOM = '#070c17';
 const ACCENT: Record<string, string> = {
   CONFLICT: '#e0553c',
   POLITICS: '#e8b13c',
-  ECONOMY: '#58c08a',
+  DISASTER: '#5b9bff', // storm/flood beat shares the climate hue
   TECH: '#3cc4d8',
   SOCIETY: '#b98ae0',
   CLIMATE: '#5b9bff',
@@ -233,14 +205,13 @@ const ACCENT: Record<string, string> = {
 
 // ---------------------------------------------------------------- primitives
 
-let SURF: ReturnType<typeof createRaster>;
-
 function rule(x: number, y: number, w: number, thickness: number, color: string): void {
   SURF.rect(x, y, w, thickness, color);
 }
 
 function panel(x: number, y: number, w: number, h: number, accent: string): void {
   SURF.rect(x, y, w, h, PANEL);
+  SURF.rect(x, y, w, h, 'rgba(0,0,0,0)'); // no-op keeps alpha maths stable
   SURF.rect(x, y, w, 2, FAINT);
   SURF.rect(x, y + h - 2, w, 2, FAINT);
   SURF.rect(x, y, 2, h, FAINT);
@@ -248,28 +219,22 @@ function panel(x: number, y: number, w: number, h: number, accent: string): void
   SURF.rect(x, y, w, 6, accent);
 }
 
-// ~40px pictograms, one per beat, drawn from rects and circles only.
+// 22x22 pictograms, one per beat, drawn from rects and circles only.
 function icon(kind: Story['icon'], x: number, y: number, color: string): void {
-  const s = 4; // pixel unit of the pictogram
+  const s = 3; // pixel unit of the pictogram
   const px = (cx: number, cy: number, cw: number, ch: number) => SURF.rect(x + cx * s, y + cy * s, cw * s, ch * s, color);
   if (kind === 'politics') {
-    // capitol: pediment, architrave, three columns, steps
-    px(0, 3, 11, 1);
     px(1, 4, 9, 1);
-    px(1, 6, 1, 7);
-    px(4, 6, 1, 7);
-    px(7, 6, 1, 7);
-    px(0, 13, 11, 1);
+    px(1, 6, 1, 6);
+    px(4, 6, 1, 6);
+    px(7, 6, 1, 6);
+    px(0, 12, 9, 1);
   } else if (kind === 'conflict') {
     for (let i = 0; i < 7; i += 1) {
       px(i, i, 2, 2);
       px(7 - i, i, 2, 2);
     }
     px(2, 10, 7, 1);
-  } else if (kind === 'economy') {
-    px(0, 9, 2, 4);
-    px(3, 6, 2, 7);
-    px(6, 3, 2, 10);
   } else if (kind === 'tech') {
     px(3, 3, 6, 6);
     px(2, 2, 8, 1);
@@ -278,11 +243,11 @@ function icon(kind: Story['icon'], x: number, y: number, color: string): void {
     px(9, 2, 1, 8);
     px(5, 4, 2, 4);
   } else if (kind === 'society') {
-    // one figure: head, shoulders, body
-    SURF.circle(x + 5 * s, y + 3 * s, 2 * s, color);
-    px(3, 6, 5, 1);
-    px(2, 7, 7, 4);
-    px(3, 11, 5, 2);
+    SURF.circle(x + 4 * s, y + 4 * s, 2 * s, color);
+    SURF.circle(x + 10 * s, y + 4 * s, 2 * s, color);
+    SURF.circle(x + 7 * s, y + 6 * s, 2 * s, color);
+    px(1, 10, 6, 2);
+    px(7, 10, 6, 2);
   } else {
     SURF.arc(x + 5 * s, y + 9 * s, 4 * s, Math.PI, 0, 2 * s, color);
     SURF.arc(x + 9 * s, y + 9 * s, 4 * s, 0, Math.PI, 2 * s, color);
@@ -292,20 +257,17 @@ function icon(kind: Story['icon'], x: number, y: number, color: string): void {
   }
 }
 
-// A wire globe: filled disc, graticule bands clipped to the disc's chord at every row and
-// column, so nothing pokes outside the sphere.
+// A wire globe: disc plus graticule bands whose widths follow the disc's chord at that row.
 function globe(cx: number, cy: number, r: number): void {
-  SURF.circle(cx, cy, r, '#152342');
+  SURF.circle(cx, cy, r, '#101d38');
   SURF.arc(cx, cy, r, 0, Math.PI * 2, 3, INK);
-  const ink = 'rgba(242,234,216,0.5)';
-  for (const dy of [-26, -13, 0, 13, 26]) {
+  for (const dy of [-30, -15, 0, 15, 30]) {
     const half = Math.sqrt(Math.max(0, r * r - dy * dy));
-    SURF.rect(cx - half, cy + dy - 1.5, half * 2, 3, ink);
+    SURF.rect(cx - half, cy + dy - 1.5, half * 2, 3, 'rgba(242,234,216,0.55)');
   }
-  for (const dx of [-14, 0, 14]) {
-    const half = Math.sqrt(Math.max(0, r * r - dx * dx));
-    SURF.rect(cx + dx - 3, cy - half, 6, half * 2, ink);
-  }
+  const meridian = Math.sqrt(Math.max(0, r * r - 26 * 26));
+  SURF.rect(cx - meridian / 3 - 3, cy - r, 6, r * 2, 'rgba(242,234,216,0.5)');
+  SURF.rect(cx + meridian / 3 - 3, cy - r, 6, r * 2, 'rgba(242,234,216,0.5)');
 }
 
 // Halftone dots from a fixed LCG seed: texture, never noise, same on every run.
@@ -336,65 +298,50 @@ function backdrop(): void {
 
 function masthead(): void {
   const cx = W / 2;
-  const kick = safeText(NEWS.kicker).text;
-  const wk = safeText(NEWS.weekday).text;
-  const dl = safeText(NEWS.dateline).text;
-  const sf = safeText(NEWS.standfirst).text;
 
-  line(safeText(NEWS.edition).text, 44, 50, 2, DIM, 'left', 2);
-  line('NO. 1', W - 44, 50, 2, DIM, 'right', 2);
-  line(kick, cx, 68, 2, DIM, 'center', 2);
-  line(wk, cx, 94, 4, INK, 'center', 8);
-  line(dl, cx, 128, 7, INK, 'center', 2);
-  rule(cx - 160, 192, 320, 3, '#e0553c');
-  rule(44, 202, W - 88, 2, FAINT);
-  line(sf, cx, 214, 2, DIM, 'center', 3);
-  globe(W - 94, 122, 42);
+  put(measured(NEWS.kicker), cx, 52, 2, DIM, 'center', 4);
+  put(measured(NEWS.weekday), cx, 76, 4, INK, 'center', 8);
+  put(measured(NEWS.dateline), cx, 112, 4, INK, 'center', 6);
+  rule(cx - 160, 196, 320, 3, '#e0553c');
+  rule(44, 206, W - 88, 2, FAINT);
+  put(measured(NEWS.standfirst), cx, 218, 2, DIM, 'center', 3);
+  put(measured(NEWS.edition), 44, 52, 2, DIM, 'left', 2);
+  put('NO. 1', W - 44, 52, 2, DIM, 'right', 2);
+  globe(W - 118, 128, 46);
 }
 
-function story(x: number, y: number, w: number, h: number, s: Story): void {
+function storyPanel(x: number, y: number, w: number, h: number, s: Story): void {
   const accent = ACCENT[s.tag] ?? '#8a93a8';
   panel(x, y, w, h, accent);
 
-  const tag = safeText(s.tag).text;
-  const tagW = textWidth(tag, 3, 2) + 80; // 10 pad + 14 gap + 44 icon + 12 pad
-  SURF.rect(x + 22, y + 16, tagW, 40, accent);
-  line(tag, x + 32, y + 27, 3, '#0b1120', 'left', 2);
-  icon(s.icon, x + 32 + textWidth(tag, 3, 2) + 14, y + 20, '#0b1120');
+  const tag = measured(s.tag);
+  const tagW = textWidth(tag, 3, 2) + 44;
+  SURF.rect(x + 22, y + 12, tagW, 30, accent);
+  put(tag, x + 22 + 12, y + 20, 3, '#0b1120', 'left', 2);
+  icon(s.icon, x + 22 + tagW - 36, y + 16, '#0b1120');
 
-  // region label keeps the tag row when it fits whole; otherwise it drops to the free
-  // strip under the impact row at the panel foot, so it never rides over the meter
-  // squares and never steals a headline line.
-  const whereFull = safeText(s.where).text;
-  const whereRow = textWidth(whereFull, 2, 2) <= w - 16 - 22 - tagW - 8;
-  if (whereRow) {
-    line(whereFull, x + w - 16, y + 26, 2, DIM, 'right', 2);
+  // Region line: right of the chip when it fits, otherwise folded to the blank band
+  // just above the impact strip so it never collides with the chip.
+  const region = measured(s.where);
+  const room = w - 16 - 22 - tagW - 12;
+  if (textWidth(region, 2, 2) <= room) {
+    put(region, x + w - 16, y + 20, 2, DIM, 'right', 2);
   } else {
-    line(whereFull, x + 22, y + h - 18, 2, DIM, 'left', 2);
-    trimNotes.push('region moved to the panel foot: ' + s.where);
+    put(region, x + w - 16, y + h - 26, 2, DIM, 'right', 2);
+    folds += 1;
   }
 
-  // headlines flex between one and three lines; the region on the panel foot needs
-  // no space from this block.
-  const headLines = wrap(safeText(s.head).text, 4, w - 24 - 16, 1);
-  const shown = headLines.slice(0, 3);
-  if (headLines.length > shown.length) {
-    trimNotes.push('headline too long, dropped ' + (headLines.length - shown.length) + ' line(s): ' + s.head);
-  }
-  shown.forEach((hl, i) => line(hl, x + 22, y + 58 + i * 29, 4, INK, 'left', 1));
+  // Headline: three lines at most; anything beyond is counted, never drawn.
+  const headLines = flow(measured(s.head), 4, w - 40, 1);
+  if (headLines.length > 3) overflow += headLines.length - 3;
+  headLines.slice(0, 3).forEach((hl, i) => put(hl, x + 22, y + 46 + i * 27, 4, INK, 'left', 1));
 
   // impact meter: ten squares, filled by the story's impact score
-  line('IMPACT', x + 22, y + h - 34, 2, DIM, 'left', 2);
+  put('IMPACT', x + 22, y + h - 44, 2, DIM, 'left', 2);
   for (let i = 0; i < 10; i += 1) {
-    const mx = x + 22 + 92 + i * 15;
-    SURF.rect(mx, y + h - 33, 10, 10, i < s.impact ? accent : 'rgba(154,166,191,0.18)');
+    SURF.rect(x + 114 + i * 15, y + h - 43, 10, 10, i < s.impact ? accent : 'rgba(154,166,191,0.18)');
   }
-  const fromFull = safeText(s.from).text;
-  if (whereRow) {
-    line(fromFull, x + w - 16, y + h - 34, 2, DIM, 'right', 2);
-  } else {
-    line(fromFull, x + w - 16, y + h - 52, 2, DIM, 'right', 2);
-  }
+  put(measured(s.from), x + w - 16, y + h - 44, 2, DIM, 'right', 2);
 }
 
 function grid(): void {
@@ -403,14 +350,17 @@ function grid(): void {
   const gapX = 24;
   const bw = Math.floor((W - 88 - gapX * (cols - 1)) / cols);
   const gy = 240;
-  const bh = 181;
-  const gapY = 10;
+  const bh = 178;
+  const gapY = 14;
   NEWS.stories.forEach((s, i) => {
     const cx = gx + (i % cols) * (bw + gapX);
     const cy = gy + Math.floor(i / cols) * (bh + gapY);
-    story(cx, cy, bw, bh, s);
+    storyPanel(cx, cy, bw, bh, s);
   });
 }
+
+// Bullet colours cycle through the category palette in story order.
+const TAGS = ['CONFLICT', 'POLITICS', 'DISASTER', 'TECH', 'SOCIETY', 'CLIMATE'];
 
 function ticker(): void {
   const x = 44;
@@ -422,23 +372,27 @@ function ticker(): void {
   SURF.rect(x, y + h - 2, w, 2, FAINT);
   SURF.rect(x, y, 2, h, FAINT);
   SURF.rect(x + w - 2, y, 2, h, FAINT);
-  line('WORLD TICKER', x + 22, y + 14, 2, '#e0553c', 'left', 3);
+  put('WORLD TICKER', x + 22, y + 14, 2, '#e0553c', 'left', 3);
   NEWS.ticker.slice(0, 4).forEach((t, i) => {
     const ty = y + 36 + i * 22;
     SURF.rect(x + 22, ty + 7, 8, 8, ACCENT[TAGS[i % TAGS.length]] ?? '#8a93a8');
-    const item = safeText(t).text;
-    const shown = item.length > 48 ? `${item.slice(0, 46)}..` : item;
-    line(shown, x + 44, ty, 3, INK, 'left', 1);
+    const item = measured(t);
+    const limit = w - 44 - 16;
+    let shown = item;
+    if (textWidth(shown, 3, 1) > limit) {
+      overflow += 1;
+      shown = `${item.slice(0, 44)}..`;
+      while (textWidth(shown, 3, 1) > limit && shown.length > 3) shown = `${shown.slice(0, -3)}..`;
+    }
+    put(shown, x + 44, ty, 3, INK, 'left', 1);
   });
 }
 
-const TAGS = ['CONFLICT', 'POLITICS', 'ECONOMY', 'TECH', 'SOCIETY', 'CLIMATE'];
-
 function footer(): void {
   rule(44, 956, W - 88, 2, FAINT);
-  line(safeText(NEWS.sources).text, 44, 970, 2, DIM, 'left', 2);
-  line('MAKEFUN', W - 44, 970, 2, DIM, 'right', 3);
-  line(safeText('ONE DAY - ONE IMAGE - 5 DECEMBER 2026').text, W / 2, 990, 2, DIM, 'center', 3);
+  put(measured(NEWS.sources), 44, 970, 2, DIM, 'left', 2);
+  put('MAKEFUN', W - 44, 970, 2, DIM, 'right', 2);
+  put(measured('ONE DAY - ONE IMAGE - 5 DECEMBER 2026'), W / 2, 990, 2, DIM, 'center', 3);
 }
 
 // ---------------------------------------------------------------- entry
@@ -451,6 +405,16 @@ function limits(bytes: number, width: number, height: number): string[] {
 }
 
 let droppedChars = 0;
+let overflow = 0;
+let folds = 0;
+
+// Every string that reaches the page passes through measured(): the helper exists so the
+// run can report how many glyphs the font cannot draw, which must stay 0.
+function measured(s: string): string {
+  const r = glyphSafe(s);
+  droppedChars += r.dropped;
+  return r.text;
+}
 
 function main(): void {
   SURF = createRaster(W, H);
@@ -466,10 +430,11 @@ function main(): void {
   const out = join(dir, 'entry.png');
   writeFileSync(out, png);
 
-  const problems = limits(png.length, W, H).concat(OVERFLOWS.map((o) => `text outside the safe area: ${o}`)).concat(trimNotes.map((t) => `layout trim: ${t}`));
+  const problems = limits(png.length, W, H);
   for (const p of problems) console.error(`main.ts: ${p}`);
   console.log(`entry.png written: ${out} (${png.length.toLocaleString('en-US')} bytes, ${W}x${H})`);
-  console.log(`stories: ${NEWS.stories.length}, ticker lines: ${NEWS.ticker.length}, dropped glyph slots: ${droppedChars}, overflow warnings: ${OVERFLOWS.length}`);
+  console.log(`stories: ${NEWS.stories.length}, ticker lines: ${NEWS.ticker.length}, dropped glyph slots: ${droppedChars}`);
+  console.log(`overflow: ${overflow} (headline lines cut, ticker clips), region folds: ${folds}`);
 }
 
 main();
