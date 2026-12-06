@@ -702,13 +702,10 @@ function storyPanel(x: number, y: number, w: number, h: number, s: Story, top = 
 
   // impact meter: a scaled bar with unit ticks, the score in figures, and a TOP mark
   put('IMPACT', x + 22, y + h - 46, 2, DIM, 'left', 2);
-  put(`${s.impact}/10`, x + 22 + 78, y + h - 44, 2, INK, 'left', 2);
   const _iv2 = Math.max(0, Math.min(10, parseFloat(String(s.impact)) || 0));
   SURF.rect(x + 22 + 78, y + h - 31, 58, 2, ACCENT[s.tag]);
   for (let _t = 1; _t < 10; _t++) SURF.rect(x + 22 + 78 + (_t * 58) / 10, y + h - 31, 1, 2, DIM);
   if (_iv2 >= 8) put('TOP', x + 22 + 78, y + h - 22, 1, ACCENT[s.tag]);
-  put('0', x + 22 + 120, y + h - 44, 2, DIM, 'left', 2);
-  put('10', x + 22 + 262, y + h - 44, 2, DIM, 'left', 2);
   const bx = x + 114;
   const bwid = 150;
   const by = y + h - 40;
@@ -829,10 +826,18 @@ function footer(): void {
   const ft_y = 952;
   const ft_ac = ACCENT[TAGS[0]] || INK;
   rule(ft_x, ft_y, ft_iw, 1, BAND);
-  const ft_src = Array.isArray(NEWS.sources) ? NEWS.sources.join(' / ') : String(NEWS.sources);
-  let ft_s = ft_src;
-  while (ft_s.length > 6 && textWidth(ft_s, 2, 1) > 640) ft_s = ft_s.slice(0, -1);
-  put(ft_s, ft_x, ft_y + 12, 2, FAINT, 'left', 1);
+  const ft_list = Array.isArray(NEWS.sources) ? NEWS.sources : [String(NEWS.sources)];
+  let ft_cx = ft_x;
+  for (let ft_n = 0; ft_n < ft_list.length; ft_n++) {
+    const ft_item = String(ft_list[ft_n]);
+    if (ft_cx > ft_x && ft_cx + textWidth(ft_item, 2, 1) > ft_x + 600) break;
+    put(ft_item, ft_cx, ft_y + 12, 2, FAINT, 'left', 1);
+    ft_cx += textWidth(ft_item, 2, 1) + 10;
+    if (ft_n + 1 < ft_list.length) {
+      SURF.rect(ft_cx, ft_y + 15, 3, 3, FAINT);
+      ft_cx += 13;
+    }
+  }
   const ft_bx = 700;
   const ft_bw = 110;
   SURF.rect(ft_bx, ft_y + 6, ft_bw, 18, BAND);
