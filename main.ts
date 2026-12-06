@@ -214,6 +214,14 @@ function rule(x: number, y: number, w: number, thickness: number, color: string)
 }
 
 function panel(x: number, y: number, w: number, h: number, accent: string): void {
+  SURF.rect(x + 3, y + 3, 4, 4, accent);
+  SURF.rect(x + w - 7, y + 3, 4, 4, accent);
+  SURF.rect(x + 3, y + h - 7, 4, 4, accent);
+  SURF.rect(x + w - 7, y + h - 7, 4, 4, accent);
+  SURF.rect(x + (w >> 1) - 8, Math.max(0, y - 4), 16, 1, accent);
+  SURF.rect(x + (w >> 1) - 8, y + h + 3, 16, 1, accent);
+  SURF.rect(Math.max(0, x - 4), y + (h >> 1) - 8, 1, 16, accent);
+  SURF.rect(x + w + 3, y + (h >> 1) - 8, 1, 16, accent);
   SURF.rect(x, y, w, h, PANEL);
   SURF.rect(x, y, w, h, 'rgba(0,0,0,0)'); // no-op keeps alpha maths stable
   SURF.rect(x, y, w, 2, FAINT);
@@ -227,10 +235,72 @@ function panel(x: number, y: number, w: number, h: number, accent: string): void
   // short tails running in from both frame edges at mid height
   SURF.rect(x, y + Math.round(h / 2), 14, 1, 'rgba(154,166,191,0.35)');
   SURF.rect(x + w - 14, y + Math.round(h / 2), 14, 1, 'rgba(154,166,191,0.35)');
+  // corner rivets: four pips anchoring the frame, plus a second inset hairline pair
+  SURF.rect(x + 5, y + 5, 3, 3, 'rgba(154,166,191,0.55)');
+  SURF.rect(x + w - 8, y + 5, 3, 3, 'rgba(154,166,191,0.55)');
+  SURF.rect(x + 5, y + h - 8, 3, 3, 'rgba(154,166,191,0.55)');
+  SURF.rect(x + w - 8, y + h - 8, 3, 3, 'rgba(154,166,191,0.55)');
+  SURF.rect(x + 14, y + Math.round(h / 2) - 5, 6, 1, 'rgba(154,166,191,0.26)');
+  SURF.rect(x + w - 20, y + Math.round(h / 2) - 5, 6, 1, 'rgba(154,166,191,0.26)');
 }
 
 // 22x22 pictograms, one per beat, drawn from rects and circles only.
 function icon(kind: Story['icon'], x: number, y: number, color: string): void {
+  if (kind === 'politics') {
+    const bx = x, by = y + 40;
+    SURF.rect(bx + 6, by - 26, 52, 3, color);
+    for (let i = 0; i < 6; i++) SURF.rect(bx + 10 + i * 9, by - 23, 3, 23, DIM);
+    SURF.rect(bx + 6, by, 52, 3, color);
+    SURF.rect(bx + 64, by - 48, 2, 48, DIM);
+    SURF.rect(bx + 66, by - 48, 16, 10, ACCENT[kind] || color);
+    SURF.circle(bx + 65, by - 51, 2, color);
+    return;
+  }
+  if (kind === 'conflict') {
+    for (let i = 0; i < 32; i++) {
+      SURF.rect(x + 6 + i, y + 8 + i, 2, 2, color);
+      SURF.rect(x + 38 - i, y + 8 + i, 2, 2, DIM);
+    }
+    SURF.rect(x + 4, y + 38, 8, 6, color);
+    SURF.rect(x + 36, y + 38, 8, 6, DIM);
+    SURF.circle(x + 24, y + 22, 5, ACCENT[kind] || color);
+    for (let i = 0; i < 4; i++) SURF.rect(x + 12 + i * 8, y + 4, 3, 3, ACCENT[kind] || color);
+    return;
+  }
+  if (kind === 'tech') {
+    SURF.rect(x + 10, y + 10, 28, 28, color);
+    SURF.rect(x + 17, y + 17, 14, 14, DIM);
+    for (let i = 0; i < 4; i++) {
+      SURF.rect(x + 12 + i * 7, y + 4, 2, 6, color);
+      SURF.rect(x + 12 + i * 7, y + 38, 2, 6, color);
+      SURF.rect(x + 4, y + 12 + i * 7, 6, 2, color);
+      SURF.rect(x + 38, y + 12 + i * 7, 6, 2, color);
+    }
+    SURF.circle(x + 24, y + 24, 3, ACCENT[kind] || color);
+    return;
+  }
+  if (kind === 'society') {
+    SURF.circle(x + 12, y + 14, 5, DIM);
+    SURF.rect(x + 6, y + 22, 12, 18, DIM);
+    SURF.circle(x + 32, y + 10, 6, color);
+    SURF.rect(x + 25, y + 20, 14, 22, color);
+    SURF.circle(x + 52, y + 14, 5, DIM);
+    SURF.rect(x + 46, y + 22, 12, 18, DIM);
+    return;
+  }
+  if (kind === 'climate') {
+    SURF.circle(x + 14, y + 14, 7, ACCENT[kind] || color);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      SURF.rect(x + 14 + Math.cos(a) * 11 - 1, y + 14 + Math.sin(a) * 11 - 1, 2, 2, ACCENT[kind] || color);
+    }
+    SURF.rect(x + 20, y + 18, 24, 4, DIM);
+    SURF.rect(x + 26, y + 13, 14, 5, DIM);
+    SURF.circle(x + 22, y + 18, 5, DIM);
+    SURF.circle(x + 42, y + 18, 6, DIM);
+    for (let i = 0; i < 3; i++) SURF.rect(x + 24 + i * 8, y + 26 + (i % 2) * 4, 2, 9, color);
+    return;
+  }
   // v2 pictograms: richer primitive compositions per story kind
   if (kind === 'politics') {
     // capitol dome: finial, drum dome, entablature, five columns, two steps
@@ -389,10 +459,28 @@ function icon(kind: Story['icon'], x: number, y: number, color: string): void {
     px(8, 12, 1, 2);
     px(10, 11, 1, 2);
   }
+  // v3 seating layer: baseline rule and registration ticks pin the pictogram to the chip
+  SURF.rect(x, y + 25, 36, 1, color);
+  SURF.rect(x, y + 25, 1, 4, color);
+  SURF.rect(x + 35, y + 25, 1, 4, color);
+  SURF.rect(x + 17, y + 25, 2, 1, 'rgba(11,17,32,0.45)');
+  SURF.rect(x, y, 5, 1, color);
+  SURF.rect(x, y, 1, 5, color);
+  SURF.rect(x + 31, y, 5, 1, color);
+  SURF.rect(x + 35, y, 1, 5, color);
 }
 
 // A wire globe: disc plus graticule bands whose widths follow the disc's chord at that row.
 function globe(cx: number, cy: number, r: number): void {
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    SURF.rect(cx + Math.cos(a) * (r + 8) - 1, cy + Math.sin(a) * (r + 8) - 1, 2, 2, 'rgba(214,178,90,0.85)');
+  }
+  SURF.circle(cx + Math.cos(2.2) * (r + 8), cy + Math.sin(2.2) * (r + 8), 2, 'rgba(214,178,90,0.85)');
+  for (let i = -2; i <= 2; i++) {
+    SURF.rect(cx + (i * r) / 3 - 1, cy - 4, 2, 8, 'rgba(154,166,191,0.35)');
+    SURF.rect(cx - 4, cy + (i * r) / 3 - 1, 8, 2, 'rgba(154,166,191,0.35)');
+  }
   SURF.circle(cx, cy, r, '#101d38');
   SURF.arc(cx, cy, r, 0, Math.PI * 2, 3, INK);
   // orbit ring: two gold arcs and a satellite pip riding the lower arc
@@ -412,10 +500,32 @@ function globe(cx: number, cy: number, r: number): void {
     const a = (i / 12) * Math.PI * 2;
     SURF.rect(cx + Math.cos(a) * (r + 5) - 1, cy + Math.sin(a) * (r + 5) - 1, 2, 2, 'rgba(242,234,216,0.5)');
   }
+  // v2 orbit furniture: counter-phase ring, three satellite pips, latitude chords, equator
+  SURF.arc(cx, cy, orbit, Math.PI * 1.02, Math.PI * 1.88, 1, 'rgba(232,177,60,0.32)');
+  for (let i = 0; i < 3; i += 1) {
+    const sa = Math.PI * 0.42 + i * 2.06;
+    SURF.rect(cx + Math.cos(sa) * orbit - 1, cy + Math.sin(sa) * orbit - 1, 3, 3, '#e8b13c');
+  }
+  const chord = Math.round(r * 0.52);
+  SURF.arc(cx, cy - Math.round(r * 0.42), chord, 0, Math.PI, 1, 'rgba(154,166,191,0.34)');
+  SURF.arc(cx, cy + Math.round(r * 0.42), chord, Math.PI, Math.PI * 2, 1, 'rgba(154,166,191,0.34)');
+  SURF.rect(cx - r + 3, cy - 1, (r - 3) * 2, 2, 'rgba(154,166,191,0.3)');
 }
 
 // Halftone dots from a fixed LCG seed: texture, never noise, same on every run.
 function halftone(): void {
+  for (let i = 0; i < 8; i++) SURF.rect(0, i * 128, 16, 128, 'rgba(12,16,24,0.10)');
+  for (let i = 0; i < 8; i++) SURF.rect(W - 16, i * 128, 16, 128, 'rgba(12,16,24,0.10)');
+  for (let c = 0; c < 4; c++) {
+    const px = c % 2 === 0 ? 30 : W - 56, py = c < 2 ? 30 : 998;
+    SURF.rect(px, py, 26, 3, DIM);
+    SURF.rect(px, py, 3, 26, DIM);
+  }
+  for (let dy = 600; dy < 984; dy += 13) {
+    for (let dx = 44; dx < W - 44; dx += 13) {
+      if (((dx - 44) / 13 + (dy - 600) / 13) % 2 === 0) SURF.circle(dx, dy, 1, 'rgba(154,166,191,0.30)');
+    }
+  }
   let state = 0x5dec05;
   const next = (): number => {
     state = (state * 1103515245 + 12345) & 0x7fffffff;
@@ -471,6 +581,39 @@ function backdrop(): void {
 }
 
 function masthead(): void {
+  // v2 masthead: accent bar, kicker, edition/date row, double rule with end caps, standfirst
+  const mk_x = 44;
+  const mk_iw = 936;
+  const mk_ac = ACCENT[TAGS[0]] || INK;
+  SURF.rect(mk_x, 38, 132, 4, mk_ac);
+  let mk_k = NEWS.kicker;
+  while (mk_k.length > 6 && textWidth(mk_k, 4, 1) > mk_iw) mk_k = mk_k.slice(0, -1);
+  put(mk_k, mk_x, 50, 4, INK, 'left', 1);
+  put(NEWS.edition, mk_x + mk_iw - textWidth(NEWS.edition, 2, 1), 44, 2, DIM, 'left', 1);
+  put(NEWS.weekday, mk_x, 96, 2, DIM, 'left', 1);
+  put(NEWS.dateline, mk_x + mk_iw - textWidth(NEWS.dateline, 2, 1), 96, 2, DIM, 'left', 1);
+  rule(mk_x, 122, mk_iw, 2, INK);
+  rule(mk_x, 127, mk_iw, 1, FAINT);
+  SURF.rect(mk_x - 3, 118, 3, 14, mk_ac);
+  SURF.rect(mk_x + mk_iw, 118, 3, 14, mk_ac);
+  const mk_sf = flow(NEWS.standfirst, 2, mk_iw);
+  for (let mk_i = 0; mk_i < mk_sf.length && mk_i < 3; mk_i++) put(mk_sf[mk_i], mk_x, 152 + mk_i * 18, 2, DIM, 'left', 1);
+  return;
+  rule(40, 116, 300, 1, 'rgba(154,166,191,0.28)');
+  rule(W - 340, 116, 300, 1, 'rgba(154,166,191,0.28)');
+  rule(40, 236, W - 80, 1, 'rgba(154,166,191,0.20)');
+  SURF.rect(40, 115, 4, 3, 'rgba(198,64,52,0.85)');
+  SURF.rect(336, 115, 4, 3, 'rgba(198,64,52,0.85)');
+  SURF.rect(W - 344, 115, 4, 3, 'rgba(198,64,52,0.85)');
+  SURF.rect(W - 40, 115, 4, 3, 'rgba(198,64,52,0.85)');
+  SURF.rect(40, 40, 22, 2, DIM);
+  SURF.rect(40, 40, 2, 22, DIM);
+  SURF.rect(W - 62, 40, 22, 2, DIM);
+  SURF.rect(W - 40, 40, 2, 22, DIM);
+  SURF.rect(40, 254, 22, 2, DIM);
+  SURF.rect(40, 234, 2, 22, DIM);
+  SURF.rect(W - 62, 254, 22, 2, DIM);
+  SURF.rect(W - 40, 234, 2, 22, DIM);
   const cx = W / 2;
 
   put(measured(NEWS.kicker), cx, 52, 2, DIM, 'center', 4);
@@ -556,6 +699,10 @@ function storyPanel(x: number, y: number, w: number, h: number, s: Story, top = 
   // impact meter: a scaled bar with unit ticks, the score in figures, and a TOP mark
   put('IMPACT', x + 22, y + h - 46, 2, DIM, 'left', 2);
   put(`${s.impact}/10`, x + 22 + 78, y + h - 44, 2, INK, 'left', 2);
+  const _iv2 = Math.max(0, Math.min(10, parseFloat(String(s.impact)) || 0));
+  SURF.rect(x + 22 + 78, y + h - 31, 58, 2, ACCENT[s.tag]);
+  for (let _t = 1; _t < 10; _t++) SURF.rect(x + 22 + 78 + (_t * 58) / 10, y + h - 31, 1, 2, DIM);
+  if (_iv2 >= 8) put('TOP', x + 22 + 78, y + h - 22, 1, ACCENT[s.tag]);
   put('0', x + 22 + 120, y + h - 44, 2, DIM, 'left', 2);
   put('10', x + 22 + 262, y + h - 44, 2, DIM, 'left', 2);
   const bx = x + 114;
@@ -594,6 +741,39 @@ function grid(): void {
 const TAGS = ['CONFLICT', 'POLITICS', 'DISASTER', 'TECH', 'SOCIETY', 'CLIMATE'];
 
 function ticker(): void {
+  // v2 ticker: header row, two-column wire list with colored dots, column divider
+  const tk_x = 44;
+  const tk_w = 936;
+  const tk_y = 812;
+  const tk_h = 128;
+  const tk_ac = ACCENT[TAGS[0]] || INK;
+  SURF.rect(tk_x, tk_y, tk_w, tk_h, BAND);
+  SURF.rect(tk_x, tk_y, tk_w, 3, tk_ac);
+  SURF.rect(tk_x, tk_y, 3, tk_h, tk_ac);
+  put('WIRE FEED', tk_x + 14, tk_y + 10, 2, tk_ac, 'left', 1);
+  put('LIVE', tk_x + tk_w - 14 - textWidth('LIVE', 2, 1), tk_y + 10, 2, DIM, 'left', 1);
+  rule(tk_x + 14, tk_y + 28, tk_w - 28, 1, FAINT);
+  const tk_colw = (tk_w - 28 - 24) / 2;
+  for (let tk_i = 0; tk_i < 8; tk_i++) {
+    const tk_ix = tk_x + 14 + (tk_i % 2) * (tk_colw + 24);
+    const tk_iy = tk_y + 40 + Math.floor(tk_i / 2) * 20;
+    const tk_dot = ACCENT[TAGS[tk_i % TAGS.length]] || INK;
+    SURF.circle(tk_ix + 2, tk_iy + 7, 2, tk_dot);
+    const tk_raw: unknown = NEWS.ticker[tk_i];
+    let tk_t = typeof tk_raw === 'string' ? tk_raw : (tk_raw && typeof tk_raw === 'object' ? String((tk_raw as { text?: string }).text ?? '') : String(tk_raw));
+    while (tk_t.length > 4 && textWidth(tk_t, 2, 1) > tk_colw - 16) tk_t = tk_t.slice(0, -1);
+    put(tk_t, tk_ix + 10, tk_iy, 2, INK, 'left', 1);
+  }
+  SURF.rect(tk_x + 14 + tk_colw + 12, tk_y + 38, 1, 76, FAINT);
+  return;
+  SURF.rect(W / 2 - 1, 656, 2, 244, 'rgba(154,166,191,0.18)');
+  SURF.rect(W / 2 - 6, 656, 12, 2, 'rgba(154,166,191,0.18)');
+  SURF.rect(W / 2 - 6, 898, 12, 2, 'rgba(154,166,191,0.18)');
+  for (let i = 0; i < 8; i++) rule(64, 660 + i * 30 - 10, W - 128, 1, 'rgba(154,166,191,0.10)');
+  for (let i = 4; i < 8; i++) {
+    const hh = 5 + i, mm = (i * 13) % 60;
+    put((hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm + '  ' + NEWS.ticker[i].slice(0, 44), W - 44, 660 + i * 30, 2, i === 7 ? INK : DIM, 'right');
+  }
   const x = 44;
   const y = 636;
   const w = W - 88;
@@ -636,6 +816,10 @@ function footer(): void {
   put('MAKEFUN', W - 44, 970, 2, DIM, 'right', 2);
   SURF.rect(W - 44 - 76, 966, 72, 12, 'rgba(154,166,191,0.18)');
   put('VOL 336', W - 44 - 40, 970, 2, DIM, 'center', 2);
+  SURF.rect(W - 44 - 76, 962, 72, 1, 'rgba(198,64,52,0.85)');
+  SURF.rect(W - 44 - 76, 980, 72, 1, 'rgba(198,64,52,0.85)');
+  SURF.rect(W - 44 - 76 - 6, 968, 2, 8, 'rgba(214,178,90,0.85)');
+  put('ISSUE', W - 44 - 40, 986, 1, FAINT, 'center');
   put(measured('ONE DAY - ONE IMAGE - 5 DECEMBER 2026'), W / 2, 990, 2, DIM, 'center', 3);
 }
 
