@@ -355,109 +355,6 @@ function icon(kind: Story['icon'], x: number, y: number, color: string): void {
       SURF.rect(x + 4 + pk_i * 5, y + 20 + (pk_i % 2), 2, 5, color);
       SURF.rect(x + 5 + pk_i * 5, y + 24, 2, 2, color);
     }
-  } else if (kind === 'society') {
-    // people group: three heads, three shoulders, middle figure taller
-    SURF.circle(x + 7, y + 9, 3, color);
-    SURF.circle(x + 15, y + 6, 4, color);
-    SURF.circle(x + 23, y + 9, 3, color);
-    SURF.rect(x + 3, y + 13, 9, 7, color);
-    SURF.rect(x + 10, y + 11, 10, 9, color);
-    SURF.rect(x + 17, y + 13, 9, 7, color);
-  }
-  return;
-  const s = 3; // pixel unit of the pictogram
-  const px = (cx: number, cy: number, cw: number, ch: number) => SURF.rect(x + cx * s, y + cy * s, cw * s, ch * s, color);
-  if (kind === 'politics') {
-    // flag on a pole rising from the roof shoulder
-    px(0, 0, 1, 7);
-    px(1, 0, 4, 1);
-    px(4, 1, 2, 1);
-    px(5, 2, 1, 1);
-    // domed roof over the chamber
-    SURF.circle(x + 5 * s, y + 7 * s, 3 * s, color);
-    px(2, 7, 1, 2);
-    px(8, 7, 1, 2);
-    // entablature beam
-    px(0, 10, 11, 1);
-    // colonnade
-    px(1, 11, 1, 2);
-    px(3, 11, 1, 2);
-    px(5, 11, 1, 2);
-    px(7, 11, 1, 2);
-    px(9, 11, 1, 2);
-    // steps
-    px(0, 13, 11, 1);
-  } else if (kind === 'conflict') {
-    // starburst rays behind the blades
-    px(5, 0, 1, 3);
-    px(5, 10, 1, 3);
-    px(0, 5, 3, 1);
-    px(8, 5, 3, 1);
-    px(1, 1, 1, 1);
-    px(9, 1, 1, 1);
-    px(1, 11, 1, 1);
-    px(9, 11, 1, 1);
-    // crossed blades
-    for (let i = 0; i < 6; i += 1) {
-      px(i + 2, i + 2, 2, 2);
-      px(7 - i, i + 2, 2, 2);
-    }
-    // hilts and grip
-    px(0, 8, 2, 2);
-    px(9, 8, 2, 2);
-    px(4, 7, 3, 4);
-  } else if (kind === 'society') {
-    // three figures under a canopy
-    for (let i = 0; i < 3; i += 1) {
-      const fx = x + i * 4 * s;
-      SURF.rect(fx + s, y, 2 * s, 2 * s, color);
-      SURF.rect(fx, y + 3 * s, 4 * s, 5 * s, color);
-    }
-    SURF.rect(x, y + 9 * s, 11 * s, s, color);
-    SURF.rect(x + s, y - s, 9 * s, s, color);
-  } else if (kind === 'tech') {
-    // die and its frame
-    px(3, 3, 6, 6);
-    px(2, 2, 8, 1);
-    px(2, 10, 8, 1);
-    px(2, 2, 1, 8);
-    px(10, 2, 1, 8);
-    // inner core, one grid unit clear of the die edge
-    px(4, 4, 4, 4);
-    // left and right pin rows
-    px(0, 3, 2, 1);
-    px(0, 5, 2, 1);
-    px(0, 8, 2, 1);
-    px(10, 3, 2, 1);
-    px(10, 5, 2, 1);
-    px(10, 8, 2, 1);
-    // top and bottom pin rows
-    px(3, 0, 1, 2);
-    px(6, 0, 1, 2);
-    px(8, 0, 1, 2);
-    px(3, 11, 1, 2);
-    px(6, 11, 1, 2);
-    px(8, 11, 1, 2);
-  } else {
-    // sun with rays, upper right
-    SURF.circle(x + 8 * s, y + 3 * s, 2 * s, color);
-    px(8, 0, 1, 1);
-    px(10, 1, 1, 1);
-    px(6, 1, 1, 1);
-    px(10, 4, 1, 1);
-    px(6, 4, 1, 1);
-    px(8, 5, 1, 1);
-    // cloud body lower left
-    SURF.circle(x + 3 * s, y + 7 * s, 2 * s, color);
-    SURF.circle(x + 6 * s, y + 6 * s, 2.5 * s, color);
-    SURF.circle(x + 9 * s, y + 8 * s, 2 * s, color);
-    px(1, 8, 9, 2);
-    // rain strokes
-    px(2, 11, 1, 2);
-    px(4, 12, 1, 2);
-    px(6, 11, 1, 2);
-    px(8, 12, 1, 2);
-    px(10, 11, 1, 2);
   }
   // v3 seating layer: baseline rule and registration ticks pin the pictogram to the chip
   SURF.rect(x, y + 25, 36, 1, color);
@@ -514,6 +411,17 @@ function globe(cx: number, cy: number, r: number): void {
 
 // Halftone dots from a fixed LCG seed: texture, never noise, same on every run.
 function halftone(): void {
+  // v2 halftone: staggered dot field, alternating radii, margins respected
+  for (let ht_r = 0; ht_r < 26; ht_r++) {
+    for (let ht_c = 0; ht_c < 30; ht_c++) {
+      if ((ht_r * 3 + ht_c * 5) % 6 !== 0) continue;
+      const ht_dx = 18 + ht_c * 34 + (ht_r % 2) * 9;
+      const ht_dy = 18 + ht_r * 34;
+      if (ht_dx > 1006 || ht_dy > 1006) continue;
+      SURF.circle(ht_dx, ht_dy, (ht_r + ht_c) % 2 === 0 ? 1 : 2, FAINT);
+    }
+  }
+  return;
   for (let i = 0; i < 8; i++) SURF.rect(0, i * 128, 16, 128, 'rgba(12,16,24,0.10)');
   for (let i = 0; i < 8; i++) SURF.rect(W - 16, i * 128, 16, 128, 'rgba(12,16,24,0.10)');
   for (let c = 0; c < 4; c++) {
@@ -542,11 +450,32 @@ function halftone(): void {
       }
     }
   }
+  // second pass: tighter lattice confined to the lower half, offset from the first grid
+  for (let gy = Math.round(H * 0.54); gy < H - 14; gy += 17) {
+    for (let gx = 20; gx < W - 20; gx += 23) {
+      if ((((gx / 23) | 0) + ((gy / 17) | 0)) % 2 === 0) continue;
+      SURF.rect(gx, gy, 2, 2, 'rgba(242,234,216,0.045)');
+    }
+  }
 }
 
 // ---------------------------------------------------------------- composition
 
 function backdrop(): void {
+  // v2 backdrop: flat base fill, depth hairlines every 128px, halftone field, corner brackets
+  SURF.rect(0, 0, 1024, 1024, BAND);
+  for (let bd_i = 0; bd_i < 8; bd_i++) rule(0, 32 + bd_i * 128, 1024, 1, FAINT);
+  halftone();
+  const bd_ac = ACCENT[TAGS[0]] || INK;
+  SURF.rect(16, 16, 44, 3, bd_ac);
+  SURF.rect(16, 16, 3, 44, bd_ac);
+  SURF.rect(1024 - 60, 16, 44, 3, bd_ac);
+  SURF.rect(1024 - 19, 16, 3, 44, bd_ac);
+  SURF.rect(16, 1024 - 19, 44, 3, bd_ac);
+  SURF.rect(16, 1024 - 60, 3, 44, bd_ac);
+  SURF.rect(1024 - 60, 1024 - 19, 44, 3, bd_ac);
+  SURF.rect(1024 - 19, 1024 - 60, 3, 44, bd_ac);
+  return;
   SURF.rect(0, 0, 22, 22, FAINT);
   SURF.rect(W - 22, 0, 22, 22, FAINT);
   SURF.rect(0, H - 22, 22, 22, FAINT);
@@ -578,6 +507,31 @@ function backdrop(): void {
   corner(W - 68, 20);
   corner(20, H - 68);
   corner(W - 68, H - 68);
+  // four-band vignette wash, four corner brackets and a denser lower-half grain
+  for (let i = 0; i < 4; i += 1) {
+    const a = (0.1 - i * 0.02).toFixed(3);
+    const band = Math.round((H / 12) * i);
+    SURF.rect(0, band, W, 2, `rgba(7,12,23,${a})`);
+    SURF.rect(0, H - 2 - band, W, 2, `rgba(7,12,23,${a})`);
+    const col = Math.round((W / 12) * i);
+    SURF.rect(col, 0, 2, 180, `rgba(7,12,23,${a})`);
+    SURF.rect(W - 2 - col, 0, 2, 180, `rgba(7,12,23,${a})`);
+    SURF.rect(col, H - 180, 2, 180, `rgba(7,12,23,${a})`);
+    SURF.rect(W - 2 - col, H - 180, 2, 180, `rgba(7,12,23,${a})`);
+  }
+  const bracket = (bx: number, by: number, sx: number, sy: number) => {
+    SURF.rect(sx > 0 ? bx : bx - 44, by, 44, 2, 'rgba(154,166,191,0.4)');
+    SURF.rect(bx, sy > 0 ? by : by - 44, 2, 44, 'rgba(154,166,191,0.4)');
+  };
+  bracket(18, 18, 1, 1);
+  bracket(W - 18, 18, -1, 1);
+  bracket(18, H - 18, 1, -1);
+  bracket(W - 18, H - 18, -1, -1);
+  for (let i = 0; i < 1100; i += 1) {
+    const gx = 26 + ((i * 89) % (W - 52));
+    const gy = Math.round(H * 0.56) + ((i * 47) % Math.round(H * 0.36));
+    SURF.rect(gx, gy, 2, 2, 'rgba(242,234,216,0.05)');
+  }
 }
 
 function masthead(): void {
@@ -632,12 +586,6 @@ function masthead(): void {
   SURF.rect(cx + 318, 118, 2, 2, DIM);
   SURF.rect(44, 118, 2, 2, DIM);
   SURF.rect(W - 46, 118, 2, 2, DIM);
-  SURF.rect(cx - 320, 196, 160, 2, FAINT);
-  SURF.rect(cx + 160, 196, 160, 2, FAINT);
-  SURF.rect(cx - 320, 118, 2, 2, DIM);
-  SURF.rect(cx + 318, 118, 2, 2, DIM);
-  SURF.rect(44, 118, 2, 2, DIM);
-  SURF.rect(W - 46, 118, 2, 2, DIM);
   rule(44, 206, W - 88, 2, FAINT);
   // end caps and a centre stud pinning the red rule
   SURF.rect(cx - 168, 194, 8, 7, '#e0553c');
@@ -668,9 +616,65 @@ function masthead(): void {
     SURF.rect(W - 118 + i * 22, 128, 1, 92, FAINT);
     SURF.rect(W - 118 - 46, 128 + i * 22, 92, 1, FAINT);
   }
+  // dateline hairlines with red end caps, a second rule under the standfirst, corner ticks
+  const dl = measured(NEWS.dateline);
+  const dlw = textWidth(dl, 4, 6);
+  rule(cx - dlw / 2 - 18, 128, 14, 1, 'rgba(154,166,191,0.45)');
+  rule(cx + dlw / 2 + 4, 128, 14, 1, 'rgba(154,166,191,0.45)');
+  SURF.rect(cx - dlw / 2 - 5, 127, 3, 3, '#e0553c');
+  SURF.rect(cx + dlw / 2 + 3, 127, 3, 3, '#e0553c');
+  rule(cx - 240, 250, 480, 1, 'rgba(154,166,191,0.2)');
+  const mtick = (tx: number, ty: number) => {
+    SURF.rect(tx, ty, 10, 1, 'rgba(154,166,191,0.55)');
+    SURF.rect(tx, ty, 1, 10, 'rgba(154,166,191,0.55)');
+  };
+  mtick(44, 40);
+  mtick(W - 54, 40);
+  mtick(44, 178);
+  mtick(W - 54, 178);
 }
 
 function storyPanel(x: number, y: number, w: number, h: number, s: Story, top = false): void {
+  // v2 storyPanel: panel frame, pictogram, scaled headline, byline,
+  // hairline divider, tick-marked impact meter with score and champion outline
+  const pk_ac = ACCENT[s.tag] || INK;
+  SURF.rect(x, y, w, h, BAND);
+  SURF.rect(x, y, w, 2, pk_ac);
+  SURF.rect(x, y, 2, h, pk_ac);
+  icon(s.icon, x + 14, y + 16, pk_ac);
+  put(String(s.tag).toUpperCase(), x + 52, y + 16, 2, pk_ac, 'left', 1);
+  put(s.where, x + w - 14 - textWidth(s.where, 2, 1), y + 16, 2, FAINT, 'left', 1);
+  const pk_head = flow(s.head, 2, w - 64, 1);
+  const pk_hl = pk_head.length > 3 ? pk_head.slice(0, 3) : pk_head;
+  for (let pk_i = 0; pk_i < pk_hl.length; pk_i++) {
+    put(pk_hl[pk_i], x + 14, y + 56 + pk_i * 16, 2, INK, 'left', 1);
+  }
+  put(s.from, x + w - 14 - textWidth(s.from, 2, 1), y + 104, 2, DIM, 'left', 1);
+  rule(x + 14, y + 122, w - 28, 1, FAINT);
+  const pk_bx = x + 180;
+  const pk_by = y + 130;
+  const pk_step = 14;
+  const pk_top = Array.isArray(NEWS.stories)
+    ? Math.max(...NEWS.stories.map((st) => Number(st.impact) || 0))
+    : 10;
+  let pk_ch = -1;
+  if (s.impact >= pk_top && s.impact > 0) pk_ch = s.impact - 1;
+  if (pk_ch >= 0) {
+    SURF.rect(pk_bx + pk_ch * pk_step - 2, pk_by - 2, 16, 20, INK);
+  }
+  for (let pk_b = 0; pk_b < 10; pk_b++) {
+    const pk_on = pk_b < s.impact;
+    SURF.rect(pk_bx + pk_b * pk_step, pk_by, 12, 14, pk_on ? pk_ac : BAND);
+    if (pk_on) {
+      SURF.rect(pk_bx + pk_b * pk_step, pk_by, 12, 2, INK);
+    } else {
+      SURF.rect(pk_bx + pk_b * pk_step, pk_by + 16, 12, 1, FAINT);
+    }
+  }
+  SURF.rect(x + 14, pk_by + 3, 9, 9, pk_ac);
+  put('IMPACT', x + 28, pk_by + 2, 2, DIM, 'left', 1);
+  put(s.impact + '/10', pk_bx + 10 * pk_step + 6, pk_by + 2, 2, INK, 'left', 1);
+  return;
   const accent = ACCENT[s.tag] ?? '#8a93a8';
   panel(x, y, w, h, accent);
 
@@ -719,6 +723,14 @@ function storyPanel(x: number, y: number, w: number, h: number, s: Story, top = 
   put('10', bx + bwid - 10, y + h - 24, 1, DIM, 'left', 0);
   if (top) put('* TOP', x + 22, y + h - 24, 2, '#e0553c', 'left', 1);
   put(measured(s.from), x + w - 16, y + h - 46, 2, DIM, 'right', 2);
+  // meter scale v2: a ten-division ruler straddling the track plus the mid label
+  const mscale = (i: number) => bx + Math.round((i * (bwid - 1)) / 10);
+  for (let i = 1; i <= 9; i += 1) {
+    const major = i === 5;
+    SURF.rect(mscale(i), y + h - 42, 1, major ? 17 : 15, major ? 'rgba(242,234,216,0.62)' : 'rgba(242,234,216,0.3)');
+  }
+  SURF.rect(bx, y + h - 42, bwid, 1, 'rgba(242,234,216,0.22)');
+  put('5', bx + Math.round(bwid / 2), y + h - 24, 1, DIM, 'center', 0);
 }
 
 function grid(): void {
@@ -801,9 +813,36 @@ function ticker(): void {
     put(shown, x + 44, ty, 3, INK, 'left', 1);
     if (i < 7) rule(x + 44, ty + 26, w - 66, 1, 'rgba(154,166,191,0.12)');
   });
+  // wire-time rail: hour stamps on the right edge of every row, split by a hairline
+  NEWS.ticker.slice(0, 8).forEach((_, i) => {
+    const ty = y + 62 + i * 30;
+    SURF.rect(x + w - 40, ty + 1, 1, 20, 'rgba(154,166,191,0.2)');
+    put(String(6 + i), x + w - 24, ty + 2, 1, DIM, 'right', 0);
+  });
+  put(measured('8 WIRES'), x + w - 22, y + 18, 2, DIM, 'right', 2);
 }
 
 function footer(): void {
+  // v2 footer: sources divider, source line, VOL badge with frame, makefun mark
+  const ft_x = 44;
+  const ft_iw = 936;
+  const ft_y = 952;
+  const ft_ac = ACCENT[TAGS[0]] || INK;
+  rule(ft_x, ft_y, ft_iw, 1, BAND);
+  const ft_src = Array.isArray(NEWS.sources) ? NEWS.sources.join(' / ') : String(NEWS.sources);
+  let ft_s = ft_src;
+  while (ft_s.length > 6 && textWidth(ft_s, 2, 1) > 640) ft_s = ft_s.slice(0, -1);
+  put(ft_s, ft_x, ft_y + 12, 2, FAINT, 'left', 1);
+  const ft_bx = 700;
+  const ft_bw = 110;
+  SURF.rect(ft_bx, ft_y + 6, ft_bw, 18, BAND);
+  SURF.rect(ft_bx, ft_y + 6, ft_bw, 1, FAINT);
+  SURF.rect(ft_bx, ft_y + 23, ft_bw, 1, FAINT);
+  SURF.rect(ft_bx, ft_y + 6, 1, 18, FAINT);
+  SURF.rect(ft_bx + ft_bw - 1, ft_y + 6, 1, 18, FAINT);
+  put('VOL 336', ft_bx + (ft_bw - textWidth('VOL 336', 2, 1)) / 2, ft_y + 10, 2, INK, 'left', 1);
+  put('MAKEFUN', ft_x + ft_iw - textWidth('MAKEFUN', 2, 1), ft_y + 12, 2, DIM, 'left', 1);
+  return;
   rule(44, 956, W - 88, 2, FAINT);
   put(measured(NEWS.sources), 44, 970, 2, DIM, 'left', 2);
   // volume badge: a boxed plate between the sources and the maker mark
@@ -821,6 +860,13 @@ function footer(): void {
   SURF.rect(W - 44 - 76 - 6, 968, 2, 8, 'rgba(214,178,90,0.85)');
   put('ISSUE', W - 44 - 40, 986, 1, FAINT, 'center');
   put(measured('ONE DAY - ONE IMAGE - 5 DECEMBER 2026'), W / 2, 990, 2, DIM, 'center', 3);
+  // volume badge furniture: hairline frame, twin ticks and a rule under the plate
+  const vx = W - 44 - 76;
+  SURF.rect(vx - 8, 964, 1, 16, 'rgba(154,166,191,0.45)');
+  SURF.rect(vx + 79, 964, 1, 16, 'rgba(154,166,191,0.45)');
+  SURF.rect(vx - 14, 962, 3, 3, '#e0553c');
+  SURF.rect(vx + 83, 962, 3, 3, '#e0553c');
+  rule(vx - 18, 992, 98, 1, 'rgba(154,166,191,0.22)');
 }
 
 // ---------------------------------------------------------------- entry
