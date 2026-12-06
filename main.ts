@@ -412,9 +412,9 @@ function globe(cx: number, cy: number, r: number): void {
 // Halftone dots from a fixed LCG seed: texture, never noise, same on every run.
 function halftone(): void {
   // v2 halftone: staggered dot field, alternating radii, margins respected
-  for (let ht_r = 0; ht_r < 26; ht_r++) {
-    for (let ht_c = 0; ht_c < 30; ht_c++) {
-      if ((ht_r * 3 + ht_c * 5) % 6 !== 0) continue;
+  for (let ht_r = 0; ht_r < 30; ht_r++) {
+    for (let ht_c = 0; ht_c < 31; ht_c++) {
+      if ((ht_r * 2 + ht_c * 3) % 4 !== 0) continue;
       const ht_dx = 18 + ht_c * 34 + (ht_r % 2) * 9;
       const ht_dy = 18 + ht_r * 34;
       if (ht_dx > 1006 || ht_dy > 1006) continue;
@@ -671,6 +671,7 @@ function storyPanel(x: number, y: number, w: number, h: number, s: Story, top = 
       SURF.rect(pk_bx + pk_b * pk_step, pk_by + 16, 12, 1, FAINT);
     }
   }
+  rule(pk_bx - 2, pk_by + 18, 10 * pk_step + 4, 1, FAINT);
   SURF.rect(x + 14, pk_by + 3, 9, 9, pk_ac);
   put('IMPACT', x + 28, pk_by + 2, 2, DIM, 'left', 1);
   put(s.impact + '/10', pk_bx + 10 * pk_step + 6, pk_by + 2, 2, INK, 'left', 1);
