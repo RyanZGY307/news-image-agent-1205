@@ -9,7 +9,9 @@ A Node 22 program that sums up the world news of Saturday 5 December 2026 (UTC) 
 panels (conflict, politics, economy, tech, climate, society) with category chips, wrapped
 headlines, impact meters and outlets, a four-line world ticker and a source footer. The
 program reads no input, uses no clock and no unseeded randomness, so two runs produce a
-byte-identical entry.png (26 KB, well inside the 1 MiB gate).
+byte-identical entry.png (27 KB, well inside the 1 MiB gate). A region label that cannot
+fit beside the category chip drops to the free strip under the impact row, so no label is
+ever cut mid-word and no headline line is lost.
 
 ## Run it
 

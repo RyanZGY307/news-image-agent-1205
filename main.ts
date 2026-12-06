@@ -20,9 +20,9 @@ import { createRaster, encodePng } from './tools/raster.js';
 
 // ---------------------------------------------------------------- news data
 //
-// Placeholder copy for the engineering build; the final build replaces this block with the
-// researched 5 December 2026 items (see 制作思路/新闻调研-12月05日.md). Only ASCII + the
-// glyphs font.js carries are safe in any string that reaches the page.
+// Researched 5 December 2026 items, drawn from the same day's Al Jazeera, AP and Reuters
+// copy (see 制作思路/新闻调研-12月05日.md). Only ASCII + the glyphs font.js carries are
+// safe in any string that reaches the page.
 
 interface Story {
   tag: string; // category chip label, ASCII caps
@@ -45,7 +45,7 @@ interface Sheet {
 }
 
 const NEWS: Sheet = {
-  kicker: 'ENGINEERING BUILD - PLACEHOLDER DATA',
+  kicker: 'WORLD IN BRIEF - SATURDAY EDITION',
   weekday: 'SATURDAY',
   dateline: '5 DECEMBER 2026',
   standfirst: 'SIX STORIES ACROSS FOUR CONTINENTS',
@@ -53,60 +53,60 @@ const NEWS: Sheet = {
   stories: [
     {
       tag: 'CONFLICT',
-      where: 'MIDDLE EAST',
-      head: 'CEASEFIRE TALKS RESUME AMID FRESH STRIKES',
-      from: 'REUTERS',
+      where: 'STRAIT OF HORMUZ',
+      head: 'F-16 CRASHES NEAR HORMUZ, PILOT RESCUED',
+      from: 'AL JAZEERA',
       impact: 9,
       icon: 'conflict',
     },
     {
+      tag: 'DISASTER',
+      where: 'GAZA',
+      head: 'STORM FLOODS 12 CAMPS, WHO WARNS OF MENINGITIS',
+      from: 'AL JAZEERA',
+      impact: 8,
+      icon: 'climate',
+    },
+    {
       tag: 'POLITICS',
-      where: 'EUROPE',
-      head: 'SUMMIT ENDS WITH BORDER FUNDING DEAL',
+      where: 'UNITED STATES',
+      head: 'DEMOCRATS SECURE 260 SEATS, MOST IN 30 YEARS',
       from: 'AP',
-      impact: 7,
+      impact: 9,
       icon: 'politics',
     },
     {
-      tag: 'ECONOMY',
-      where: 'ASIA PACIFIC',
-      head: 'CENTRAL BANK HOLDS RATES AS INFLION COOLS',
-      from: 'BLOOMBERG',
-      impact: 6,
-      icon: 'economy',
-    },
-    {
       tag: 'TECH',
-      where: 'UNITED STATES',
-      head: 'CHIP EXPORT RULES RELAXED FOR ALLIES',
-      from: 'REUTERS',
+      where: 'ARIZONA',
+      head: 'TSMC ADDS 100 BILLION DOLLARS TO CHIP CAMPUS',
+      from: 'AL JAZEERA',
       impact: 8,
       icon: 'tech',
     },
     {
-      tag: 'CLIMATE',
-      where: 'AFRICA',
-      head: 'DROUGHT EMERGENCY DECLARED IN HORN',
+      tag: 'CONFLICT',
+      where: 'BALOCHISTAN',
+      head: 'BALOCH FIGHTERS SEIZE 30 MINERS AT REKO DIQ',
       from: 'AL JAZEERA',
-      impact: 7,
-      icon: 'climate',
+      impact: 8,
+      icon: 'conflict',
     },
     {
       tag: 'SOCIETY',
-      where: 'SOUTH AMERICA',
-      head: 'STRIKE PARALYSES CAPITAL TRANSIT',
-      from: 'BBC',
-      impact: 5,
+      where: 'INDIA',
+      head: 'MINISTER SLURS MUSLIMS IN PARLIAMENT',
+      from: 'AL JAZEERA',
+      impact: 7,
       icon: 'society',
     },
   ],
   ticker: [
-    'PLACEHOLDER: MARKETS CLOSE MIXED ON RATE OUTLOOK',
-    'PLACEHOLDER: AID CONVOYS REACH NORTHERN CITY',
-    'PLACEHOLDER: TALKS ON MINERAL SUPPLY CONTINUE',
-    'PLACEHOLDER: STORM WARNING EASED ON COAST',
+    'BOLTON SENTENCED TO SIX MONTHS IN PRISON',
+    'STRONGEST EL NINO ON RECORD TO PEAK IN DEC-JAN: UN',
+    'US OIL RESERVES AT 40-YEAR LOW OF 270.5M BARRELS',
+    'NEARLY 30M AMERICANS WITHOUT HEALTH INSURANCE: CDC',
   ],
-  sources: 'SOURCES: REUTERS - AP - BBC - AL JAZEERA - 5 DEC 2026 UTC',
+  sources: 'SOURCES: AL JAZEERA - AP - REUTERS - 5 DEC 2026 UTC',
 };
 
 // ---------------------------------------------------------------- typography
@@ -362,16 +362,20 @@ function story(x: number, y: number, w: number, h: number, s: Story): void {
   line(tag, x + 32, y + 27, 3, '#0b1120', 'left', 2);
   icon(s.icon, x + 32 + textWidth(tag, 3, 2) + 14, y + 20, '#0b1120');
 
-  // region label keeps the tag row when it fits whole; otherwise it folds into the
-  // outlet line at the panel foot, so no label is ever cut mid-word.
+  // region label keeps the tag row when it fits whole; otherwise it drops to the free
+  // strip under the impact row at the panel foot, so it never rides over the meter
+  // squares and never steals a headline line.
   const whereFull = safeText(s.where).text;
   const whereRow = textWidth(whereFull, 2, 2) <= w - 16 - 22 - tagW - 8;
   if (whereRow) {
     line(whereFull, x + w - 16, y + 26, 2, DIM, 'right', 2);
   } else {
-    trimNotes.push('region folded into the outlet line: ' + s.where);
+    line(whereFull, x + 22, y + h - 18, 2, DIM, 'left', 2);
+    trimNotes.push('region moved to the panel foot: ' + s.where);
   }
 
+  // headlines flex between one and three lines; the region on the panel foot needs
+  // no space from this block.
   const headLines = wrap(safeText(s.head).text, 4, w - 24 - 16, 1);
   const shown = headLines.slice(0, 3);
   if (headLines.length > shown.length) {
@@ -389,20 +393,7 @@ function story(x: number, y: number, w: number, h: number, s: Story): void {
   if (whereRow) {
     line(fromFull, x + w - 16, y + h - 34, 2, DIM, 'right', 2);
   } else {
-    // fold the region in front of the outlet, dropping trailing region words first so
-    // the outlet itself always survives.
-    const wWords = whereFull.split(' ').filter((v) => v.length > 0);
-    let label = '';
-    for (let n = wWords.length; n >= 0; n -= 1) {
-      const cand = n === 0 ? fromFull : wWords.slice(0, n).join(' ') + ' - ' + fromFull;
-      if (textWidth(cand, 2, 2) <= w - 16 - 22) {
-        label = cand;
-        break;
-      }
-    }
-    if (label === '') label = clipToWidth(fromFull, 2, 2, w - 16 - 22);
-    if (label !== fromFull) trimNotes.push('outlet line clipped: ' + (whereFull + ' - ' + fromFull) + ' -> ' + label);
-    line(label, x + w - 16, y + h - 34, 2, DIM, 'right', 2);
+    line(fromFull, x + w - 16, y + h - 52, 2, DIM, 'right', 2);
   }
 }
 
@@ -411,9 +402,9 @@ function grid(): void {
   const gx = 44;
   const gapX = 24;
   const bw = Math.floor((W - 88 - gapX * (cols - 1)) / cols);
-  const gy = 248;
+  const gy = 240;
   const bh = 181;
-  const gapY = 18;
+  const gapY = 10;
   NEWS.stories.forEach((s, i) => {
     const cx = gx + (i % cols) * (bw + gapX);
     const cy = gy + Math.floor(i / cols) * (bh + gapY);
